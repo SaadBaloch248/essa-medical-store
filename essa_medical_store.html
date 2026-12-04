@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>ESSA MEDICAL STORE — Medicine Stock In &amp; Out</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- SheetJS for real .xlsx Excel Export (with 100% offline .xls fallback) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+
+  <!-- Tailwind CSS -->
+  <script
+    src="https://cdn.tailwindcss.com"
+    onload="if (window.tailwind) { window.tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] } } } }; }"
+  ></script>
+
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    .backdrop-soft { backdrop-filter: blur(4px); }
+
+    @media print {
+      @page { size: A4 portrait; margin: 14mm; }
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-family: "Times New Roman", Times, serif !important;
+      }
+      #app-container, .modal-backdrop, #toast-box { display: none !important; }
+      #print-area { display: block !important; }
+      #print-area table { width: 100%; border-collapse: collapse; }
+      #print-area th, #print-area td {
+        border: 1px solid #000 !important;
+        padding: 6px 8px !important;
+        color: #000 !important;
+        background: #fff !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-[#f3f7f6] text-slate-800 font-sans antialiased selection:bg-teal-100 selection:text-teal-900">
+
+  <!-- ==================== MAIN APP CONTAINER ==================== -->
+  <div id="app-container" class="min-h-screen flex flex-col">
+
+    <!-- ==================== 1. TOP HEADER ==================== -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand Identity -->
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center text-white shadow-md shadow-teal-900/20 shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 leading-tight">ESSA MEDICAL STORE</h1>
+            <p class="text-xs font-medium text-teal-700">Medicine Stock In &amp; Out Management · Mobile APK Ready</p>
+          </div>
+        </div>
+
+        <!-- Primary Actions -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openMedModal()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs sm:text-sm font-bold shadow-sm shadow-emerald-900/15 transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>+ New Medicine</span>
+          </button>
+
+          <button onclick="downloadJSONBackup()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 active:scale-[0.98] text-white text-xs sm:text-sm font-bold shadow-sm transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+            </svg>
+            <span>Backup Data</span>
+          </button>
+
+          <button onclick="openBackupModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs sm:text-sm font-bold transition-all">
+            <svg class="w-4 h-4 text-amber-700" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span>Restore Backup</span>
+          </button>
+
+          <button onclick="exportExcel()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 text-xs sm:text-sm font-bold transition-all">
+            <svg class="w-4 h-4 text-teal-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span>Export Excel</span>
+          </button>
+
+          <button onclick="openPrintPreview()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold shadow-xs transition-all">
+            <svg class="w-4 h-4 text-teal-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z" />
+            </svg>
+            <span>Print Report</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Backup Status Strip -->
+      <div class="bg-slate-50/90 border-t border-slate-200/70">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2">
+            <span id="backup-status-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+            <span id="backup-status-text" class="font-semibold text-slate-600">Checking backup status...</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="text-[11px] text-teal-700 font-semibold hidden sm:inline">Dual-Sync Auto-Snapshot Active</span>
+            <button onclick="openBackupModal()" class="text-sky-700 hover:text-sky-900 font-bold underline">Manage Backup &amp; Recovery</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== MAIN WORKSPACE ==================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+      <!-- ==================== 2. LOW STOCK ALERTS STRIP ==================== -->
+      <section id="alert-strip" class="hidden bg-gradient-to-r from-amber-50 via-orange-50/70 to-rose-50/70 border border-amber-200/90 rounded-2xl p-4 shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-base" role="img" aria-label="Alert">📢</span>
+            <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wide text-amber-900">Low &amp; Out of Stock Alerts</h2>
+            <span id="alert-count-badge" class="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-xs font-extrabold">0</span>
+          </div>
+          <span class="text-[11px] font-medium text-amber-800">Click + Restock to add stock immediately</span>
+        </div>
+        <div id="alert-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+      </section>
+
+      <!-- ==================== 3. SEARCH BAR, FILTER PILLS & MAIN MEDICINE TABLE ==================== -->
+      <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+
+        <!-- Search & Filter Controls -->
+        <div class="p-4 sm:p-5 bg-gradient-to-b from-teal-50/60 to-white border-b border-slate-200/80 space-y-3.5">
+          <div class="relative">
+            <svg class="w-5 h-5 text-teal-700 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="8" /><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35" />
+            </svg>
+            <input
+              id="search-input"
+              type="text"
+              placeholder="Search medicine name, company, or batch..."
+              oninput="handleSearchInput(this.value)"
+              class="w-full pl-12 pr-12 py-3.5 bg-white border-2 border-teal-200 focus:border-teal-700 rounded-xl text-sm sm:text-base font-medium text-slate-900 placeholder:text-slate-400 shadow-xs outline-none transition-all"
+            />
+            <button
+              id="search-clear-btn"
+              type="button"
+              onclick="clearSearch()"
+              title="Clear Search"
+              class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-lg flex items-center justify-center transition-all"
+            >&times;</button>
+          </div>
+
+          <!-- Filter Pills & Compact Live Summary Counters -->
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button onclick="setFilter('ALL')" data-pill="ALL" class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all">All Medicines</button>
+              <button onclick="setFilter('LOW_OUT')" data-pill="LOW_OUT" class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all">Low / Out Stock</button>
+              <button onclick="setFilter('IN_STOCK')" data-pill="IN_STOCK" class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all">In Stock</button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-semibold">
+                Medicines: <strong id="stat-total-meds" class="text-slate-900">0</strong>
+              </span>
+              <span class="px-3 py-1.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 font-semibold">
+                Remaining Units: <strong id="stat-total-rem" class="text-teal-900">0</strong>
+              </span>
+              <span class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-semibold">
+                Low Alerts: <strong id="stat-low-alerts" class="text-rose-600">0</strong>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== 4. DIRECT MEDICINE STOCK TABLE ==================== -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[780px]">
+            <thead>
+              <tr class="bg-slate-50/90 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                <th class="py-3.5 px-5">Medicine Name &amp; Details</th>
+                <th class="py-3.5 px-3 text-center">Total In</th>
+                <th class="py-3.5 px-3 text-center">Total Out</th>
+                <th class="py-3.5 px-4 w-64">Remaining Stock</th>
+                <th class="py-3.5 px-5 text-right">Stock In / Out &amp; Actions</th>
+              </tr>
+            </thead>
+            <tbody id="medicine-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Footer -->
+      <footer class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 px-1 pb-4">
+        <span>ESSA MEDICAL STORE · Offline Dual-Sync Auto-Save Active</span>
+        <div class="flex items-center gap-4">
+          <button onclick="openBackupModal()" class="text-sky-600 hover:text-sky-800 underline font-semibold">Backup / Restore Data</button>
+          <button onclick="resetSampleData()" class="text-slate-500 hover:text-teal-700 underline font-medium">Restore Sample Medicines</button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- ==================== 5A. STOCK IN / OUT MODAL ==================== -->
+  <div id="stock-modal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-soft">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+      <div id="st-modal-header" class="px-6 py-4 bg-emerald-600 text-white flex items-center justify-between transition-colors">
+        <div>
+          <h3 id="st-modal-title" class="text-base font-extrabold">Stock In (+)</h3>
+          <p id="st-med-subtitle" class="text-xs text-white/90 mt-0.5 truncate">Medicine Name</p>
+        </div>
+        <button onclick="closeStockModal()" class="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10">✕</button>
+      </div>
+
+      <form onsubmit="submitStockMove(event)" class="p-6 space-y-4">
+        <input type="hidden" id="st-med-id" />
+
+        <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+          <button type="button" id="st-btn-in" onclick="setStockMode('IN')" class="py-2 rounded-lg text-xs font-extrabold transition-all">+ Stock In</button>
+          <button type="button" id="st-btn-out" onclick="setStockMode('OUT')" class="py-2 rounded-lg text-xs font-extrabold transition-all">- Stock Out</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Quantity (<span id="st-unit-label">Units</span>) *</label>
+            <input id="st-qty-input" type="number" min="1" required placeholder="Enter quantity" oninput="updateStockPreview()" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-teal-700 text-base font-extrabold text-slate-900 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Entry Date *</label>
+            <input id="st-date-input" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-teal-700 text-sm font-bold text-slate-800 outline-none" />
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-center">
+          <div>
+            <p class="text-[10px] font-bold uppercase text-slate-400">Available</p>
+            <p id="st-prev-curr" class="text-sm font-extrabold text-slate-800 mt-0.5">0</p>
+          </div>
+          <div id="st-prev-diff" class="font-extrabold text-base text-emerald-600">+ 0</div>
+          <div class="text-slate-400 font-bold">&rarr;</div>
+          <div>
+            <p class="text-[10px] font-bold uppercase text-slate-400">New Balance</p>
+            <p id="st-prev-new" class="text-base font-extrabold text-teal-700 mt-0.5">0</p>
+          </div>
+        </div>
+
+        <p id="st-error" class="hidden text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2"></p>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Note / Reference (Optional)</label>
+          <input id="st-note-input" type="text" placeholder="e.g., Customer Sale or Supplier Bill" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-teal-700 text-sm outline-none" />
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeStockModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs sm:text-sm font-bold">Cancel</button>
+          <button id="st-submit-btn" type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition-all">Confirm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 5B. ADD / EDIT MEDICINE MODAL ==================== -->
+  <div id="med-modal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-soft">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 id="med-modal-title" class="text-base font-extrabold">+ Add New Medicine</h3>
+        <button onclick="closeMedModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">✕</button>
+      </div>
+
+      <form onsubmit="saveMedicineForm(event)" class="p-6 space-y-4">
+        <input type="hidden" id="med-edit-id" />
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Medicine Name *</label>
+          <input id="med-name" type="text" required placeholder="e.g., Panadol 500mg" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-teal-700 text-sm font-semibold outline-none" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Category *</label>
+            <select id="med-category" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-teal-700 text-sm bg-white outline-none">
+              <option value="Tablet">Tablet</option>
+              <option value="Capsule">Capsule</option>
+              <option value="Syrup">Syrup</option>
+              <option value="Injection">Injection</option>
+              <option value="Cream/Ointment">Cream/Ointment</option>
+              <option value="Drops">Drops</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Unit *</label>
+            <select id="med-unit" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-teal-700 text-sm bg-white outline-none">
+              <option value="Strips">Strips</option>
+              <option value="Boxes">Boxes</option>
+              <option value="Bottles">Bottles</option>
+              <option value="Tablets">Tablets</option>
+              <option value="Vials">Vials</option>
+              <option value="Tubes">Tubes</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Company / Batch (Optional)</label>
+          <input id="med-company" type="text" placeholder="e.g., GSK · Batch #PN-102" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-teal-700 text-sm outline-none" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div id="med-initial-wrap">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Opening Stock *</label>
+            <input id="med-initial" type="number" min="0" required placeholder="e.g., 100" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-teal-700 text-sm font-bold outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Low Stock Alert Level *</label>
+            <input id="med-alert-level" type="number" min="1" required placeholder="e.g., 15" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-teal-700 text-sm font-bold outline-none" />
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeMedModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs sm:text-sm font-bold">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-extrabold shadow-sm">Save Medicine</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 5C. DATA BACKUP & RESTORE MODAL ==================== -->
+  <div id="backup-modal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-soft">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold">Data Backup &amp; Recovery Center</h3>
+          <p class="text-xs text-slate-300 mt-0.5">Protect ESSA MEDICAL STORE records against accidental deletion</p>
+        </div>
+        <button onclick="closeBackupModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">✕</button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3 text-xs">
+          <div>
+            <p class="text-slate-400 font-bold uppercase text-[10px]">Last External File Backup</p>
+            <p id="modal-last-backup" class="font-extrabold text-slate-800 mt-0.5">No external file downloaded yet</p>
+          </div>
+          <div class="text-right">
+            <p class="text-slate-400 font-bold uppercase text-[10px]">Live Records</p>
+            <p id="modal-live-counts" class="font-extrabold text-teal-700 mt-0.5">0 Medicines · 0 Logs</p>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl border border-sky-200 bg-sky-50/60 flex items-center justify-between gap-3">
+          <div>
+            <h4 class="text-sm font-extrabold text-sky-950">1. Save Full Backup File (.json)</h4>
+            <p class="text-xs text-sky-800/80 mt-0.5">Downloads all medicines &amp; history to your phone/PC.</p>
+          </div>
+          <button onclick="downloadJSONBackup()" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold shrink-0">Download Backup</button>
+        </div>
+
+        <div class="p-4 rounded-xl border border-amber-200 bg-amber-50/60 flex items-center justify-between gap-3">
+          <div>
+            <h4 class="text-sm font-extrabold text-amber-950">2. Restore from Backup File (.json)</h4>
+            <p class="text-xs text-amber-800/80 mt-0.5">Select a saved backup file to restore 100% of records.</p>
+          </div>
+          <label class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shrink-0 cursor-pointer">
+            Choose File
+            <input type="file" accept=".json,application/json" onchange="handleBackupFileSelect(event)" class="hidden" />
+          </label>
+        </div>
+
+        <div class="p-4 rounded-xl border border-teal-200 bg-teal-50/60 flex items-center justify-between gap-3">
+          <div>
+            <h4 class="text-sm font-extrabold text-teal-950">3. Recover Browser Auto-Snapshot</h4>
+            <p id="idb-snapshot-info" class="text-xs text-teal-800/80 mt-0.5">Checking internal recovery vault...</p>
+          </div>
+          <button id="btn-recover-snapshot" onclick="recoverFromAutoSnapshot()" class="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold shrink-0">Recover Snapshot</button>
+        </div>
+
+        <div class="pt-2 flex justify-end">
+          <button onclick="closeBackupModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 5C2. STOCK IN / OUT DATE HISTORY MODAL ==================== -->
+  <div id="history-modal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-soft">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="min-w-0 pr-2">
+          <h3 id="hist-modal-title" class="text-base font-extrabold truncate">Stock In / Out Dates</h3>
+          <p id="hist-modal-sub" class="text-xs text-teal-300 mt-0.5 truncate">Edit entry dates</p>
+        </div>
+        <button onclick="closeHistoryModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">✕</button>
+      </div>
+      <div id="hist-modal-body" class="p-5 overflow-y-auto space-y-2.5 flex-1"></div>
+      <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button onclick="closeHistoryModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 5C3. MOBILE APK & A4 PRINT PREVIEW MODAL ==================== -->
+  <div id="print-preview-modal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-2 sm:p-4 bg-slate-900/75 backdrop-soft">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[94vh] flex flex-col overflow-hidden">
+      <div class="px-4 sm:px-6 py-3.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold">A4 Print Report (Mobile APK &amp; PC Ready)</h3>
+          <p class="text-[11px] text-slate-300">Print directly or Share / Save Printable File on Android APK</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="triggerNativePrint()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">
+            🖨️ Print / Save PDF
+          </button>
+          <button onclick="downloadPrintableHTML()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold shadow-sm">
+            📲 Share / Save File (APK)
+          </button>
+          <button onclick="closePrintPreview()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">✕</button>
+        </div>
+      </div>
+      <div id="print-preview-content" class="p-4 sm:p-6 overflow-y-auto bg-white text-slate-900 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 5C4. MOBILE APK BACKUP CODE / SHARE FALLBACK MODAL ==================== -->
+  <div id="apk-export-modal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/75 backdrop-soft">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 id="apk-export-title" class="text-sm sm:text-base font-extrabold">Save / Share File on Mobile APK</h3>
+          <p id="apk-export-sub" class="text-xs text-slate-300 mt-0.5">Save to Phone Storage, WhatsApp, or Copy Backup</p>
+        </div>
+        <button onclick="closeApkExportModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">✕</button>
+      </div>
+      <div class="p-5 space-y-3.5">
+        <p class="text-xs text-slate-600">If Android WebView blocks direct browser downloads, use <strong>Copy Data</strong> below and paste it into WhatsApp or Notes:</p>
+        <textarea id="apk-export-textarea" readonly rows="6" class="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 font-mono text-[11px] text-slate-800 outline-none"></textarea>
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <button type="button" onclick="copyApkExportText()" class="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold">📋 Copy Data</button>
+          <button type="button" onclick="closeApkExportModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 5D. CONFIRMATION MODAL ==================== -->
+  <div id="confirm-modal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-soft">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 text-center space-y-4">
+      <h3 id="confirm-title" class="text-base font-extrabold text-slate-900">Confirm Action</h3>
+      <p id="confirm-text" class="text-xs sm:text-sm text-slate-500"></p>
+      <div class="flex gap-2.5 pt-2">
+        <button onclick="closeConfirm()" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold">Cancel</button>
+        <button id="confirm-yes-btn" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PRINT AREA ==================== -->
+  <div id="print-area" class="hidden"></div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    const KEY_MEDS = 'essa_simple_meds_v1';
+    const KEY_LOGS = 'essa_simple_logs_v1';
+    const KEY_LAST_BACKUP = 'essa_simple_last_backup_v1';
+    const IDB_NAME = 'EssaMedicalVaultDB';
+    const IDB_STORE = 'snapshots';
+
+    let medicines = [];
+    let logs = [];
+    let activeFilter = 'ALL';
+    let stockMode = 'IN';
+    let confirmAction = null;
+
+    function todayISO() {
+      return new Date().toISOString().split('T')[0];
+    }
+
+    function formatTimestamp(isoString) {
+      if (!isoString) return null;
+      const d = new Date(isoString);
+      if (isNaN(d.getTime())) return null;
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const day = String(d.getDate()).padStart(2, '0');
+      const hr = String(d.getHours()).padStart(2, '0');
+      const min = String(d.getMinutes()).padStart(2, '0');
+      return `${day}-${months[d.getMonth()]}-${d.getFullYear()} at ${hr}:${min}`;
+    }
+
+    function niceDate(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso + 'T00:00:00');
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return `${String(d.getDate()).padStart(2, '0')}-${months[d.getMonth()]}-${d.getFullYear()}`;
+    }
+
+    function defaultMedicines() {
+      const d = todayISO();
+      return [
+        { id: 'M-1', name: 'Panadol 500mg', category: 'Tablet', company: 'GSK · Batch #PN-102', unit: 'Strips', totalIn: 120, totalOut: 45, alertLevel: 20, lastInDate: d, lastOutDate: d },
+        { id: 'M-2', name: 'Augmentin 625mg', category: 'Tablet', company: 'GSK · Batch #AG-408', unit: 'Boxes', totalIn: 50, totalOut: 22, alertLevel: 10, lastInDate: d, lastOutDate: d },
+        { id: 'M-3', name: 'Brufen Syrup 120ml', category: 'Syrup', company: 'Abbott · Batch #BR-219', unit: 'Bottles', totalIn: 40, totalOut: 34, alertLevel: 10, lastInDate: d, lastOutDate: d },
+        { id: 'M-4', name: 'Risek 40mg', category: 'Capsule', company: 'Getz Pharma · Batch #RS-881', unit: 'Boxes', totalIn: 60, totalOut: 25, alertLevel: 12, lastInDate: d, lastOutDate: d },
+        { id: 'M-5', name: 'Flagyl 400mg', category: 'Tablet', company: 'Sanofi · Batch #FL-305', unit: 'Strips', totalIn: 80, totalOut: 80, alertLevel: 15, lastInDate: d, lastOutDate: d },
+        { id: 'M-6', name: 'Arinac Forte', category: 'Tablet', company: 'Abbott · Batch #AR-512', unit: 'Strips', totalIn: 70, totalOut: 63, alertLevel: 15, lastInDate: d, lastOutDate: d },
+        { id: 'M-7', name: 'Calpol Syrup 60ml', category: 'Syrup', company: 'GSK · Batch #CP-710', unit: 'Bottles', totalIn: 45, totalOut: 18, alertLevel: 10, lastInDate: d, lastOutDate: d },
+        { id: 'M-8', name: 'SunnyD Drops', category: 'Drops', company: 'Searle · Batch #SD-114', unit: 'Bottles', totalIn: 35, totalOut: 12, alertLevel: 8, lastInDate: d, lastOutDate: d }
+      ];
+    }
+
+    function defaultLogs() {
+      const d = todayISO();
+      return [
+        { id: 'LG-1', date: d, medId: 'M-1', medName: 'Panadol 500mg', type: 'OUT', qty: 15, unit: 'Strips', balanceAfter: 75, note: 'Counter Sale' },
+        { id: 'LG-2', date: d, medId: 'M-3', medName: 'Brufen Syrup 120ml', type: 'OUT', qty: 10, unit: 'Bottles', balanceAfter: 6, note: 'Evening Prescription' },
+        { id: 'LG-3', date: d, medId: 'M-5', medName: 'Flagyl 400mg', type: 'OUT', qty: 20, unit: 'Strips', balanceAfter: 0, note: 'Clinic Order' },
+        { id: 'LG-4', date: d, medId: 'M-2', medName: 'Augmentin 625mg', type: 'IN', qty: 20, unit: 'Boxes', balanceAfter: 28, note: 'Supplier Delivery #19' }
+      ];
+    }
+
+    function loadStorage() {
+      try {
+        const rawM = localStorage.getItem(KEY_MEDS);
+        const rawL = localStorage.getItem(KEY_LOGS);
+        if (rawM) {
+          medicines = JSON.parse(rawM);
+          logs = rawL ? JSON.parse(rawL) : [];
+          syncToIndexedDB();
+        } else {
+          medicines = defaultMedicines();
+          logs = defaultLogs();
+          saveStorage(false);
+          readIndexedDBSnapshot().then(snap => {
+            if (snap && Array.isArray(snap.medicines) && snap.medicines.length > 0) {
+              toast('Previous auto-snapshot found! Click "Restore Backup" to recover.', 'info');
+            }
+          });
+        }
+      } catch (e) {
+        medicines = defaultMedicines();
+        logs = defaultLogs();
+      }
+      updateBackupStatusUI();
+    }
+
+    function saveStorage(syncVault = true) {
+      try {
+        localStorage.setItem(KEY_MEDS, JSON.stringify(medicines));
+        localStorage.setItem(KEY_LOGS, JSON.stringify(logs));
+        if (syncVault) syncToIndexedDB();
+      } catch (e) {
+        toast('Unable to save offline data.', 'error');
+      }
+    }
+
+    function openVaultDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error('IndexedDB unsupported'));
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = e => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function syncToIndexedDB() {
+      try {
+        const db = await openVaultDB();
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put({
+          id: 'latest_snapshot',
+          savedAt: new Date().toISOString(),
+          medicines,
+          logs
+        });
+      } catch (e) {}
+    }
+
+    async function readIndexedDBSnapshot() {
+      try {
+        const db = await openVaultDB();
+        return await new Promise((resolve) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get('latest_snapshot');
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function updateBackupStatusUI() {
+      const lastTs = localStorage.getItem(KEY_LAST_BACKUP);
+      const formatted = formatTimestamp(lastTs);
+      const dot = document.getElementById('backup-status-dot');
+      const text = document.getElementById('backup-status-text');
+      const modalLast = document.getElementById('modal-last-backup');
+      const modalCounts = document.getElementById('modal-live-counts');
+
+      if (modalCounts) modalCounts.textContent = `${medicines.length} Medicines · ${logs.length} Logs`;
+
+      if (!formatted) {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+        if (text) text.textContent = 'No external backup file downloaded yet — click "Backup Data" to save a safe copy.';
+        if (modalLast) modalLast.textContent = 'No external file downloaded yet';
+        return;
+      }
+
+      if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+      if (text) text.textContent = `Last Backup Saved: ${formatted}`;
+      if (modalLast) modalLast.textContent = formatted;
+    }
+
+    function downloadJSONBackup() {
+      const nowISO = new Date().toISOString();
+      const payload = {
+        app: 'ESSA MEDICAL STORE',
+        version: '1.0',
+        exportedAt: nowISO,
+        medicineCount: medicines.length,
+        logCount: logs.length,
+        medicines,
+        logs
+      };
+
+      const fileName = `ESSA_Medical_Backup_${todayISO()}.json`;
+      downloadBlob(JSON.stringify(payload, null, 2), fileName, 'application/json');
+
+      try { localStorage.setItem(KEY_LAST_BACKUP, nowISO); } catch (e) {}
+      updateBackupStatusUI();
+      toast(`Backup saved: ${fileName}`, 'success');
+    }
+
+    async function openBackupModal() {
+      updateBackupStatusUI();
+      const infoEl = document.getElementById('idb-snapshot-info');
+      const btnSnap = document.getElementById('btn-recover-snapshot');
+      infoEl.textContent = 'Checking internal recovery vault...';
+      btnSnap.disabled = true;
+      btnSnap.classList.add('opacity-50', 'cursor-not-allowed');
+
+      const modal = document.getElementById('backup-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const snap = await readIndexedDBSnapshot();
+      if (snap && Array.isArray(snap.medicines)) {
+        infoEl.textContent = `Snapshot available from ${formatTimestamp(snap.savedAt)} (${snap.medicines.length} medicines).`;
+        btnSnap.disabled = false;
+        btnSnap.classList.remove('opacity-50', 'cursor-not-allowed');
+      } else {
+        infoEl.textContent = 'No internal auto-snapshot found on this browser.';
+      }
+    }
+
+    function closeBackupModal() {
+      const modal = document.getElementById('backup-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleBackupFileSelect(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || !Array.isArray(parsed.medicines)) throw new Error('Invalid');
+          const restoredMeds = parsed.medicines.map((m, idx) => ({
+            id: m.id || ('M-R' + idx + '-' + Date.now()),
+            name: String(m.name || '').trim(),
+            category: m.category || 'Tablet',
+            company: m.company || '',
+            unit: m.unit || 'Strips',
+            totalIn: Math.max(0, Number(m.totalIn) || 0),
+            totalOut: Math.max(0, Number(m.totalOut) || 0),
+            alertLevel: Math.max(1, Number(m.alertLevel) || 10),
+            lastInDate: m.lastInDate || '',
+            lastOutDate: m.lastOutDate || ''
+          }));
+          const restoredLogs = Array.isArray(parsed.logs) ? parsed.logs : [];
+          closeBackupModal();
+          medicines = restoredMeds;
+          logs = restoredLogs;
+          saveStorage(true);
+          renderAll();
+          updateBackupStatusUI();
+          toast(`Restored ${medicines.length} medicines successfully!`, 'success');
+        } catch (err) {
+          toast('Invalid backup file!', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    async function recoverFromAutoSnapshot() {
+      const snap = await readIndexedDBSnapshot();
+      if (!snap || !Array.isArray(snap.medicines)) {
+        toast('No internal auto-snapshot found.', 'error');
+        return;
+      }
+      closeBackupModal();
+      medicines = snap.medicines;
+      logs = Array.isArray(snap.logs) ? snap.logs : [];
+      saveStorage(false);
+      renderAll();
+      updateBackupStatusUI();
+      toast(`Recovered ${medicines.length} medicines from auto-snapshot!`, 'success');
+    }
+
+    function getRemaining(m) {
+      return Math.max(0, Number(m.totalIn) - Number(m.totalOut));
+    }
+
+    function getStatus(m) {
+      const rem = getRemaining(m);
+      if (rem <= 0) return { code: 'OUT', label: 'Out of Stock', pill: 'bg-rose-100 text-rose-700 border-rose-200', bar: 'bg-rose-600', num: 'text-rose-600' };
+      if (rem <= Number(m.alertLevel)) return { code: 'LOW', label: 'Low Stock', pill: 'bg-amber-100 text-amber-800 border-amber-200', bar: 'bg-amber-500', num: 'text-amber-600' };
+      return { code: 'IN', label: 'In Stock', pill: 'bg-emerald-100 text-emerald-800 border-emerald-200', bar: 'bg-emerald-600', num: 'text-teal-700' };
+    }
+
+    function renderAll() {
+      renderAlerts();
+      renderCounters();
+      renderTable();
+    }
+
+    function renderAlerts() {
+      const lowOrOut = medicines.filter(m => getRemaining(m) <= Number(m.alertLevel));
+      const strip = document.getElementById('alert-strip');
+      const grid = document.getElementById('alert-cards-grid');
+
+      if (!lowOrOut.length) {
+        strip.classList.add('hidden');
+        return;
+      }
+
+      strip.classList.remove('hidden');
+      document.getElementById('alert-count-badge').textContent = lowOrOut.length;
+
+      grid.innerHTML = lowOrOut.map(m => {
+        const rem = getRemaining(m);
+        const isOut = rem <= 0;
+        return `
+          <div class="bg-white rounded-xl p-3 border ${isOut ? 'border-rose-200' : 'border-amber-200'} flex items-center justify-between gap-2.5 shadow-2xs">
+            <div class="min-w-0">
+              <p class="font-extrabold text-slate-900 text-xs sm:text-sm truncate">${m.name}</p>
+              <span class="inline-block mt-0.5 px-2 py-0.5 rounded-md text-[11px] font-bold ${isOut ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">
+                ${isOut ? `Out of Stock (0 ${m.unit})` : `Only ${rem} ${m.unit} left (Alert ≤ ${m.alertLevel})`}
+              </span>
+            </div>
+            <button onclick="openStockModal('${m.id}', 'IN')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-extrabold shrink-0 shadow-xs transition-all">+ Restock</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCounters() {
+      let totalRem = 0, lowCount = 0;
+      medicines.forEach(m => {
+        const rem = getRemaining(m);
+        totalRem += rem;
+        if (rem <= Number(m.alertLevel)) lowCount++;
+      });
+      document.getElementById('stat-total-meds').textContent = medicines.length;
+      document.getElementById('stat-total-rem').textContent = totalRem.toLocaleString();
+      document.getElementById('stat-low-alerts').textContent = lowCount;
+    }
+
+    function renderTable() {
+      const q = (document.getElementById('search-input').value || '').toLowerCase().trim();
+      const list = medicines.filter(m => {
+        const matchSearch = !q || m.name.toLowerCase().includes(q) || (m.company && m.company.toLowerCase().includes(q)) || m.category.toLowerCase().includes(q);
+        if (!matchSearch) return false;
+        const rem = getRemaining(m);
+        if (activeFilter === 'LOW_OUT') return rem <= Number(m.alertLevel);
+        if (activeFilter === 'IN_STOCK') return rem > Number(m.alertLevel);
+        return true;
+      });
+
+      const tbody = document.getElementById('medicine-tbody');
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-12 text-center text-slate-400 text-sm">No medicines match your search or filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(m => {
+        const rem = getRemaining(m);
+        const st = getStatus(m);
+        const pct = m.totalIn > 0 ? Math.min(100, Math.round((rem / m.totalIn) * 100)) : 0;
+        const inDateTxt = m.lastInDate ? niceDate(m.lastInDate) : '—';
+        const outDateTxt = m.lastOutDate ? niceDate(m.lastOutDate) : '—';
+
+        return `
+          <tr class="hover:bg-teal-50/35 transition-colors">
+            <td class="py-3.5 px-5">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-extrabold text-slate-900 text-sm sm:text-[15px]">${m.name}</span>
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-bold">${m.category}</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">${m.company || 'Standard Stock'} · <span class="text-slate-400">Alert ≤ ${m.alertLevel} ${m.unit}</span></p>
+            </td>
+            <td class="py-3.5 px-3 text-center whitespace-nowrap">
+              <span class="inline-block px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-extrabold">+${m.totalIn}</span>
+              <p class="text-[10px] font-semibold text-slate-400 mt-1">In: ${inDateTxt}</p>
+            </td>
+            <td class="py-3.5 px-3 text-center whitespace-nowrap">
+              <span class="inline-block px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-extrabold">-${m.totalOut}</span>
+              <p class="text-[10px] font-semibold text-slate-400 mt-1">Out: ${outDateTxt}</p>
+            </td>
+            <td class="py-3.5 px-4">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <div>
+                  <span class="text-lg font-extrabold ${st.num}">${rem}</span>
+                  <span class="text-xs font-semibold text-slate-500 ml-1">${m.unit}</span>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${st.pill}">${st.label}</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full ${st.bar} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+              </div>
+            </td>
+            <td class="py-3.5 px-5 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                <button onclick="openStockModal('${m.id}', 'IN')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-extrabold shadow-xs transition-all">+ In</button>
+                <button onclick="openStockModal('${m.id}', 'OUT')" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-95 text-white text-xs font-extrabold shadow-xs transition-all">- Out</button>
+                <button onclick="openHistoryModal('${m.id}')" title="View & Update In/Out Dates" class="p-2 rounded-xl bg-sky-50 hover:bg-sky-600 text-sky-700 hover:text-white transition-all">📅</button>
+                <button onclick="openMedModal('${m.id}')" title="Edit Medicine" class="p-2 rounded-xl bg-slate-100 hover:bg-teal-700 text-slate-600 hover:text-white transition-all">✏️</button>
+                <button onclick="askDeleteMed('${m.id}')" title="Delete Medicine" class="p-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white transition-all">🗑️</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function handleSearchInput(val) {
+      const btn = document.getElementById('search-clear-btn');
+      if (val && val.trim().length > 0) btn.classList.remove('hidden');
+      else btn.classList.add('hidden');
+      renderTable();
+    }
+
+    function clearSearch() {
+      const inp = document.getElementById('search-input');
+      inp.value = '';
+      document.getElementById('search-clear-btn').classList.add('hidden');
+      renderTable();
+      inp.focus();
+    }
+
+    function setFilter(code) {
+      activeFilter = code;
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        btn.className = btn.dataset.pill === code
+          ? 'filter-pill px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-teal-700 text-white shadow-xs transition-all'
+          : 'filter-pill px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all';
+      });
+      renderTable();
+    }
+
+    function openStockModal(medId, mode = 'IN') {
+      const m = medicines.find(x => x.id === medId);
+      if (!m) return;
+      document.getElementById('st-med-id').value = m.id;
+      document.getElementById('st-med-subtitle').textContent = `${m.name} (${m.category}) · Available: ${getRemaining(m)} ${m.unit}`;
+      document.getElementById('st-unit-label').textContent = m.unit;
+      document.getElementById('st-qty-input').value = '';
+      document.getElementById('st-date-input').value = todayISO();
+      document.getElementById('st-note-input').value = '';
+      setStockMode(mode);
+      const modal = document.getElementById('stock-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('st-qty-input').focus(), 40);
+    }
+
+    function setStockMode(mode) {
+      stockMode = mode;
+      const header = document.getElementById('st-modal-header');
+      const title = document.getElementById('st-modal-title');
+      const btnIn = document.getElementById('st-btn-in');
+      const btnOut = document.getElementById('st-btn-out');
+      const submit = document.getElementById('st-submit-btn');
+
+      if (mode === 'IN') {
+        header.className = 'px-6 py-4 bg-emerald-600 text-white flex items-center justify-between transition-colors';
+        title.textContent = 'Stock In (+)';
+        btnIn.className = 'py-2 rounded-lg text-xs font-extrabold bg-emerald-600 text-white shadow-xs transition-all';
+        btnOut.className = 'py-2 rounded-lg text-xs font-extrabold text-slate-600 hover:bg-slate-200/70 transition-all';
+        submit.textContent = '+ Confirm Stock In';
+        submit.className = 'px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition-all';
+      } else {
+        header.className = 'px-6 py-4 bg-rose-600 text-white flex items-center justify-between transition-colors';
+        title.textContent = 'Stock Out (-)';
+        btnOut.className = 'py-2 rounded-lg text-xs font-extrabold bg-rose-600 text-white shadow-xs transition-all';
+        btnIn.className = 'py-2 rounded-lg text-xs font-extrabold text-slate-600 hover:bg-slate-200/70 transition-all';
+        submit.textContent = '- Confirm Stock Out';
+        submit.className = 'px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition-all';
+      }
+      updateStockPreview();
+    }
+
+    function closeStockModal() {
+      const modal = document.getElementById('stock-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function updateStockPreview() {
+      const m = medicines.find(x => x.id === document.getElementById('st-med-id').value);
+      if (!m) return;
+      const qty = Number(document.getElementById('st-qty-input').value) || 0;
+      const curr = getRemaining(m);
+      const isIn = stockMode === 'IN';
+      const next = isIn ? curr + qty : curr - qty;
+
+      document.getElementById('st-prev-curr').textContent = `${curr} ${m.unit}`;
+      const diffEl = document.getElementById('st-prev-diff');
+      diffEl.textContent = `${isIn ? '+' : '-'} ${qty}`;
+      diffEl.className = `font-extrabold text-base ${isIn ? 'text-emerald-600' : 'text-rose-600'}`;
+
+      const newEl = document.getElementById('st-prev-new');
+      const errEl = document.getElementById('st-error');
+      const submitBtn = document.getElementById('st-submit-btn');
+
+      if (!isIn && qty > curr) {
+        newEl.textContent = 'Not enough stock';
+        newEl.className = 'text-sm font-extrabold text-rose-600 mt-0.5';
+        errEl.textContent = `Cannot deduct ${qty} ${m.unit}. Only ${curr} ${m.unit} available in stock.`;
+        errEl.classList.remove('hidden');
+        submitBtn.disabled = true;
+        submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+      } else {
+        newEl.textContent = `${next} ${m.unit}`;
+        newEl.className = 'text-base font-extrabold text-teal-700 mt-0.5';
+        errEl.classList.add('hidden');
+        submitBtn.disabled = false;
+        submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+      }
+    }
+
+    function submitStockMove(e) {
+      e.preventDefault();
+      const m = medicines.find(x => x.id === document.getElementById('st-med-id').value);
+      const qty = Number(document.getElementById('st-qty-input').value);
+      const entryDate = document.getElementById('st-date-input').value || todayISO();
+      const note = document.getElementById('st-note-input').value.trim();
+      if (!m || qty <= 0) return;
+
+      const curr = getRemaining(m);
+      if (stockMode === 'OUT' && qty > curr) {
+        updateStockPreview();
+        return;
+      }
+
+      if (stockMode === 'IN') {
+        m.totalIn = Number(m.totalIn) + qty;
+        m.lastInDate = entryDate;
+      } else {
+        m.totalOut = Number(m.totalOut) + qty;
+        m.lastOutDate = entryDate;
+      }
+
+      const updatedRem = getRemaining(m);
+      logs.unshift({
+        id: 'LG-' + Date.now(),
+        date: entryDate,
+        medId: m.id,
+        medName: m.name,
+        type: stockMode,
+        qty,
+        unit: m.unit,
+        balanceAfter: updatedRem,
+        note: note || (stockMode === 'IN' ? 'Stock Added' : 'Medicine Issued')
+      });
+
+      saveStorage();
+      closeStockModal();
+      renderAll();
+      toast(`${stockMode === 'IN' ? 'Added' : 'Deducted'} ${qty} ${m.unit} on ${niceDate(entryDate)}`, 'success');
+    }
+
+    function openHistoryModal(medId) {
+      const m = medicines.find(x => x.id === medId);
+      if (!m) return;
+      document.getElementById('hist-modal-title').textContent = `${m.name} — Stock In / Out Dates`;
+      document.getElementById('hist-modal-sub').textContent = `Total In: +${m.totalIn} · Total Out: -${m.totalOut} · Remaining: ${getRemaining(m)} ${m.unit}`;
+
+      const medLogs = logs.filter(l => l.medId === medId);
+      const body = document.getElementById('hist-modal-body');
+
+      if (!medLogs.length) {
+        body.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">No Stock In or Stock Out date entries recorded for this medicine yet.</p>`;
+      } else {
+        body.innerHTML = medLogs.map(l => {
+          const isIn = l.type === 'IN';
+          return `
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${isIn ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                  ${isIn ? '+ IN' : '- OUT'} (${l.qty} ${l.unit || m.unit})
+                </span>
+                <div class="min-w-0">
+                  <p class="text-xs font-bold text-slate-800 truncate">${l.note || '—'}</p>
+                  <p class="text-[11px] text-slate-400">Balance after: ${l.balanceAfter} ${l.unit || m.unit}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <label class="text-[11px] font-bold text-slate-500">Date:</label>
+                <input type="date" value="${l.date}" onchange="updateLogEntryDate('${l.id}', '${m.id}', this.value)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:border-teal-700 outline-none" />
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const modal = document.getElementById('history-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeHistoryModal() {
+      const modal = document.getElementById('history-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function updateLogEntryDate(logId, medId, newDate) {
+      if (!newDate) return;
+      const entry = logs.find(l => l.id === logId);
+      const med = medicines.find(m => m.id === medId);
+      if (!entry || !med) return;
+
+      entry.date = newDate;
+      const inDates = logs.filter(l => l.medId === medId && l.type === 'IN').map(l => l.date).sort();
+      const outDates = logs.filter(l => l.medId === medId && l.type === 'OUT').map(l => l.date).sort();
+      if (inDates.length) med.lastInDate = inDates[inDates.length - 1];
+      if (outDates.length) med.lastOutDate = outDates[outDates.length - 1];
+
+      saveStorage();
+      renderAll();
+      toast(`Date updated to ${niceDate(newDate)}!`, 'success');
+    }
+
+    function openMedModal(medId = null) {
+      const initWrap = document.getElementById('med-initial-wrap');
+      const initInp = document.getElementById('med-initial');
+
+      if (medId) {
+        const m = medicines.find(x => x.id === medId);
+        if (!m) return;
+        document.getElementById('med-modal-title').textContent = 'Edit Medicine';
+        document.getElementById('med-edit-id').value = m.id;
+        document.getElementById('med-name').value = m.name;
+        document.getElementById('med-category').value = m.category;
+        document.getElementById('med-unit').value = m.unit;
+        document.getElementById('med-company').value = m.company || '';
+        document.getElementById('med-alert-level').value = m.alertLevel;
+        initWrap.classList.add('hidden');
+        initInp.required = false;
+      } else {
+        document.getElementById('med-modal-title').textContent = '+ Add New Medicine';
+        document.getElementById('med-edit-id').value = '';
+        document.getElementById('med-name').value = '';
+        document.getElementById('med-category').value = 'Tablet';
+        document.getElementById('med-unit').value = 'Strips';
+        document.getElementById('med-company').value = '';
+        document.getElementById('med-initial').value = '';
+        document.getElementById('med-alert-level').value = '10';
+        initWrap.classList.remove('hidden');
+        initInp.required = true;
+      }
+
+      const modal = document.getElementById('med-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('med-name').focus(), 40);
+    }
+
+    function closeMedModal() {
+      const modal = document.getElementById('med-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveMedicineForm(e) {
+      e.preventDefault();
+      const editId = document.getElementById('med-edit-id').value;
+      const data = {
+        name: document.getElementById('med-name').value.trim(),
+        category: document.getElementById('med-category').value,
+        unit: document.getElementById('med-unit').value,
+        company: document.getElementById('med-company').value.trim(),
+        alertLevel: Number(document.getElementById('med-alert-level').value) || 10
+      };
+
+      if (editId) {
+        const idx = medicines.findIndex(x => x.id === editId);
+        if (idx !== -1) medicines[idx] = { ...medicines[idx], ...data };
+        toast(`${data.name} updated.`, 'success');
+      } else {
+        const initialQty = Number(document.getElementById('med-initial').value) || 0;
+        const newMed = {
+          id: 'M-' + Date.now().toString().slice(-6),
+          ...data,
+          totalIn: initialQty,
+          totalOut: 0,
+          lastInDate: initialQty > 0 ? todayISO() : '',
+          lastOutDate: ''
+        };
+        medicines.unshift(newMed);
+        if (initialQty > 0) {
+          logs.unshift({
+            id: 'LG-' + Date.now(),
+            date: todayISO(),
+            medId: newMed.id,
+            medName: newMed.name,
+            type: 'IN',
+            qty: initialQty,
+            unit: newMed.unit,
+            balanceAfter: initialQty,
+            note: 'Opening Stock'
+          });
+        }
+        toast(`${data.name} added to ESSA MEDICAL STORE.`, 'success');
+      }
+
+      saveStorage();
+      closeMedModal();
+      renderAll();
+    }
+
+    function askDeleteMed(medId) {
+      const m = medicines.find(x => x.id === medId);
+      if (!m) return;
+      document.getElementById('confirm-title').textContent = 'Delete Medicine?';
+      document.getElementById('confirm-text').textContent = `Remove "${m.name}" from ESSA MEDICAL STORE inventory?`;
+      confirmAction = () => {
+        medicines = medicines.filter(x => x.id !== medId);
+        saveStorage();
+        renderAll();
+        toast(`${m.name} removed.`, 'info');
+      };
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function resetSampleData() {
+      document.getElementById('confirm-title').textContent = 'Restore Sample Medicines?';
+      document.getElementById('confirm-text').textContent = 'This will reload the 8 default sample medicines.';
+      confirmAction = () => {
+        medicines = defaultMedicines();
+        logs = defaultLogs();
+        saveStorage();
+        renderAll();
+        toast('Sample medicines restored.', 'success');
+      };
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirm() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmAction = null;
+    }
+
+    document.getElementById('confirm-yes-btn').addEventListener('click', () => {
+      if (typeof confirmAction === 'function') confirmAction();
+      closeConfirm();
+    });
+
+    function isMobileAppWebView() {
+      return Boolean(window.Capacitor || window.cordova || /wv|Android.*Version\/[\d.]+/i.test(navigator.userAgent));
+    }
+
+    function arrayBufferToBase64(buffer) {
+      let binary = '';
+      const bytes = new Uint8Array(buffer);
+      for (let i = 0; i < bytes.byteLength; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary);
+    }
+
+    async function saveToCapacitorDevice(base64Data, filename) {
+      try {
+        const cap = window.Capacitor;
+        if (!cap || !cap.Plugins || !cap.Plugins.Filesystem) return false;
+        const { Filesystem, Share } = cap.Plugins;
+        const writeRes = await Filesystem.writeFile({
+          path: filename,
+          data: base64Data,
+          directory: 'DOCUMENTS'
+        });
+        if (Share && writeRes && writeRes.uri) {
+          await Share.share({
+            title: filename,
+            url: writeRes.uri,
+            dialogTitle: 'Save or Share ' + filename
+          });
+        }
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function downloadBlob(content, filename, mime, isBinary = false) {
+      const blob = content instanceof Blob ? content : new Blob([content], { type: mime });
+
+      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem) {
+        const buf = await blob.arrayBuffer();
+        const b64 = arrayBufferToBase64(buf);
+        const saved = await saveToCapacitorDevice(b64, filename);
+        if (saved) return;
+      }
+
+      if (isMobileAppWebView() && navigator.share && navigator.canShare) {
+        try {
+          const fileObj = new File([blob], filename, { type: mime });
+          if (navigator.canShare({ files: [fileObj] })) {
+            await navigator.share({ files: [fileObj], title: filename });
+            return;
+          }
+        } catch (err) {}
+      }
+
+      try {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 1200);
+      } catch (e) {
+        if (!isBinary && typeof content === 'string') {
+          openApkExportModal(filename, content);
+        }
+      }
+
+      if (isMobileAppWebView() && filename.endsWith('.json') && typeof content === 'string') {
+        openApkExportModal(filename, content);
+      }
+    }
+
+    function openApkExportModal(filename, textContent) {
+      document.getElementById('apk-export-title').textContent = `Mobile APK Backup: ${filename}`;
+      document.getElementById('apk-export-textarea').value = textContent;
+      const modal = document.getElementById('apk-export-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeApkExportModal() {
+      const modal = document.getElementById('apk-export-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function copyApkExportText() {
+      const ta = document.getElementById('apk-export-textarea');
+      ta.select();
+      ta.setSelectionRange(0, 999999);
+      try {
+        document.execCommand('copy');
+        toast('Backup data copied to clipboard!', 'success');
+      } catch (e) {
+        toast('Select text and copy manually.', 'info');
+      }
+    }
+
+    function escXml(v) {
+      return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    async function exportExcel() {
+      const stockHeader = ['#', 'Medicine Name', 'Category', 'Company / Batch', 'Unit', 'Total In', 'Last In Date', 'Total Out', 'Last Out Date', 'Remaining Stock', 'Alert Level', 'Status'];
+      let sumIn = 0, sumOut = 0, sumRem = 0;
+
+      const stockRows = medicines.map((m, i) => {
+        const rem = getRemaining(m);
+        sumIn += Number(m.totalIn);
+        sumOut += Number(m.totalOut);
+        sumRem += rem;
+        return [
+          i + 1, m.name, m.category, m.company || '—', m.unit,
+          Number(m.totalIn), m.lastInDate ? niceDate(m.lastInDate) : '—',
+          Number(m.totalOut), m.lastOutDate ? niceDate(m.lastOutDate) : '—',
+          rem, Number(m.alertLevel), getStatus(m).label
+        ];
+      });
+      stockRows.push([], ['', 'GRAND TOTAL', '', '', '', sumIn, '', sumOut, '', sumRem, '', '']);
+
+      const allLogHeader = ['#', 'Date', 'Type', 'Medicine Name', 'Category', 'Company / Batch', 'Quantity', 'Unit', 'Balance After', 'Note / Reference'];
+      let totalInLogQty = 0, totalOutLogQty = 0;
+      const allLogRows = logs.map((l, i) => {
+        const med = medicines.find(x => x.id === l.medId);
+        if (l.type === 'IN') totalInLogQty += Number(l.qty);
+        else totalOutLogQty += Number(l.qty);
+        return [
+          i + 1, niceDate(l.date), l.type === 'IN' ? 'STOCK IN (+)' : 'STOCK OUT (-)',
+          l.medName, med ? med.category : '—', med ? (med.company || '—') : '—',
+          Number(l.qty), l.unit || (med ? med.unit : 'Units'), Number(l.balanceAfter), l.note || '—'
+        ];
+      });
+      allLogRows.push([], ['', 'SUMMARY', `Total In: +${totalInLogQty}`, `Total Out: -${totalOutLogQty}`, '', '', '', '', '', '']);
+
+      const outHeader = ['#', 'Date', 'Medicine Name', 'Category', 'Company / Batch', 'Qty Out', 'Unit', 'Balance After', 'Note / Reference'];
+      const outLogs = logs.filter(l => l.type === 'OUT');
+      let totalOutQty = 0;
+      const outRows = outLogs.map((l, i) => {
+        const med = medicines.find(x => x.id === l.medId);
+        totalOutQty += Number(l.qty);
+        return [
+          i + 1, niceDate(l.date), l.medName, med ? med.category : '—', med ? (med.company || '—') : '—',
+          Number(l.qty), l.unit || 'Units', Number(l.balanceAfter), l.note || '—'
+        ];
+      });
+      outRows.push([], ['', 'TOTAL STOCK OUT', '', '', '', totalOutQty, 'Units', '', '']);
+
+      const sheets = [
+        { name: 'Current Stock Status', rows: [stockHeader, ...stockRows] },
+        { name: 'All In-Out History', rows: [allLogHeader, ...allLogRows] },
+        { name: 'Stock Out Record', rows: [outHeader, ...outRows] }
+      ];
+
+      const fileName = `ESSA_MEDICAL_STORE_Complete_${todayISO()}`;
+
+      if (typeof XLSX !== 'undefined' && XLSX.utils) {
+        const wb = XLSX.utils.book_new();
+        sheets.forEach(s => {
+          const ws = XLSX.utils.aoa_to_sheet(s.rows);
+          XLSX.utils.book_append_sheet(wb, ws, s.name);
+        });
+        const wbOut = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+        await downloadBlob(wbOut, `${fileName}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', true);
+      } else {
+        let xml = '<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?>' +
+          '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">';
+        sheets.forEach(s => {
+          xml += `<Worksheet ss:Name="${escXml(s.name)}"><Table>`;
+          s.rows.forEach(r => {
+            xml += '<Row>' + r.map(c => `<Cell><Data ss:Type="${typeof c === 'number' ? 'Number' : 'String'}">${escXml(c)}</Data></Cell>`).join('') + '</Row>';
+          });
+          xml += '</Table></Worksheet>';
+        });
+        xml += '</Workbook>';
+        await downloadBlob(xml, `${fileName}.xls`, 'application/vnd.ms-excel', false);
+      }
+
+      toast('Complete Excel report (3 sheets) ready!', 'success');
+    }
+
+    function buildPrintReportHTML() {
+      let sumIn = 0, sumOut = 0, sumRem = 0;
+      const rowsHtml = medicines.map((m, i) => {
+        const rem = getRemaining(m);
+        sumIn += Number(m.totalIn);
+        sumOut += Number(m.totalOut);
+        sumRem += rem;
+        return `
+          <tr>
+            <td style="border:1px solid #000; padding:6px;">${i + 1}</td>
+            <td style="border:1px solid #000; padding:6px;"><strong>${m.name}</strong><br/><span style="font-size:10px;">${m.company || ''}</span></td>
+            <td style="border:1px solid #000; padding:6px;">${m.category}</td>
+            <td style="border:1px solid #000; padding:6px; text-align:right;">+${m.totalIn}<br/><span style="font-size:9px;">${m.lastInDate ? niceDate(m.lastInDate) : ''}</span></td>
+            <td style="border:1px solid #000; padding:6px; text-align:right;">-${m.totalOut}<br/><span style="font-size:9px;">${m.lastOutDate ? niceDate(m.lastOutDate) : ''}</span></td>
+            <td style="border:1px solid #000; padding:6px; text-align:right; font-weight:bold;">${rem} ${m.unit}</td>
+            <td style="border:1px solid #000; padding:6px;">${getStatus(m).label}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const recentLogsHtml = logs.slice(0, 25).map((l, i) => `
+        <tr>
+          <td style="border:1px solid #000; padding:5px;">${i + 1}</td>
+          <td style="border:1px solid #000; padding:5px;">${niceDate(l.date)}</td>
+          <td style="border:1px solid #000; padding:5px; font-weight:bold;">${l.type === 'IN' ? 'STOCK IN (+)' : 'STOCK OUT (-)'}</td>
+          <td style="border:1px solid #000; padding:5px;">${l.medName}</td>
+          <td style="border:1px solid #000; padding:5px; text-align:right;">${l.type === 'IN' ? '+' : '-'}${l.qty} ${l.unit || ''}</td>
+          <td style="border:1px solid #000; padding:5px; text-align:right;">${l.balanceAfter}</td>
+          <td style="border:1px solid #000; padding:5px;">${l.note || '—'}</td>
+        </tr>
+      `).join('');
+
+      return `
+        <div style="font-family:'Times New Roman',Times,serif; color:#000; background:#fff;">
+          <div style="border-bottom:2px solid #000; padding-bottom:10px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:8px;">
+            <div>
+              <h1 style="font-size:20px; font-weight:bold; margin:0;">ESSA MEDICAL STORE — Complete Stock Report</h1>
+              <p style="font-size:12px; margin:3px 0 0 0;">Medicine Stock In, Stock Out, Dates &amp; Remaining Balance Statement</p>
+            </div>
+            <div style="text-align:right; font-size:12px;">
+              <div><strong>Print Date:</strong> ${niceDate(todayISO())}</div>
+              <div><strong>Total Medicines:</strong> ${medicines.length} | <strong>Remaining Units:</strong> ${sumRem}</div>
+            </div>
+          </div>
+
+          <h2 style="font-size:14px; font-weight:bold; margin:0 0 6px 0;">1. Current Medicine Stock Summary</h2>
+          <table style="width:100%; border-collapse:collapse; font-size:11px; margin-bottom:18px;">
+            <thead>
+              <tr style="background:#f3f4f6;">
+                <th style="border:1px solid #000; padding:6px; text-align:left;">#</th>
+                <th style="border:1px solid #000; padding:6px; text-align:left;">Medicine Name</th>
+                <th style="border:1px solid #000; padding:6px; text-align:left;">Category</th>
+                <th style="border:1px solid #000; padding:6px; text-align:right;">Total In (Date)</th>
+                <th style="border:1px solid #000; padding:6px; text-align:right;">Total Out (Date)</th>
+                <th style="border:1px solid #000; padding:6px; text-align:right;">Remaining</th>
+                <th style="border:1px solid #000; padding:6px; text-align:left;">Status</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+            <tfoot>
+              <tr style="font-weight:bold; background:#f9fafb;">
+                <td colspan="3" style="border:1px solid #000; padding:6px; text-align:right;">GRAND TOTAL</td>
+                <td style="border:1px solid #000; padding:6px; text-align:right;">+${sumIn}</td>
+                <td style="border:1px solid #000; padding:6px; text-align:right;">-${sumOut}</td>
+                <td style="border:1px solid #000; padding:6px; text-align:right;">${sumRem}</td>
+                <td style="border:1px solid #000; padding:6px;"></td>
+              </tr>
+            </tfoot>
+          </table>
+
+          <h2 style="font-size:14px; font-weight:bold; margin:0 0 6px 0;">2. Recent Stock In / Out Date Log</h2>
+          <table style="width:100%; border-collapse:collapse; font-size:11px;">
+            <thead>
+              <tr style="background:#f3f4f6;">
+                <th style="border:1px solid #000; padding:5px; text-align:left;">#</th>
+                <th style="border:1px solid #000; padding:5px; text-align:left;">Date</th>
+                <th style="border:1px solid #000; padding:5px; text-align:left;">Type</th>
+                <th style="border:1px solid #000; padding:5px; text-align:left;">Medicine</th>
+                <th style="border:1px solid #000; padding:5px; text-align:right;">Qty</th>
+                <th style="border:1px solid #000; padding:5px; text-align:right;">Balance</th>
+                <th style="border:1px solid #000; padding:5px; text-align:left;">Note</th>
+              </tr>
+            </thead>
+            <tbody>${recentLogsHtml || '<tr><td colspan="7" style="border:1px solid #000; padding:6px; text-align:center;">No logs yet</td></tr>'}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function openPrintPreview() {
+      const html = buildPrintReportHTML();
+      document.getElementById('print-preview-content').innerHTML = html;
+      document.getElementById('print-area').innerHTML = html;
+      const modal = document.getElementById('print-preview-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePrintPreview() {
+      const modal = document.getElementById('print-preview-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function triggerNativePrint() {
+      document.getElementById('print-area').innerHTML = buildPrintReportHTML();
+      try {
+        window.print();
+      } catch (e) {
+        toast('Use "Share / Save File (APK)" to print from mobile browser/PDF.', 'info');
+      }
+    }
+
+    function downloadPrintableHTML() {
+      const reportBody = buildPrintReportHTML();
+      const fullDoc = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESSA MEDICAL STORE — Printable Stock Report (${todayISO()})</title>
+  <style>
+    body { margin: 16px; background: #fff; color: #000; }
+    .no-print-bar { background: #0f766e; color: #fff; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; font-family: sans-serif; }
+    .no-print-bar button { background: #fff; color: #0f766e; border: none; padding: 8px 14px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+    @media print { .no-print-bar { display: none !important; } body { margin: 0; } }
+  </style>
+</head>
+<body>
+  <div class="no-print-bar">
+    <span><strong>ESSA MEDICAL STORE</strong> — Ready to Print / Save as PDF</span>
+    <button onclick="window.print()">Print / Save PDF</button>
+  </div>
+  ${reportBody}
+</body>
+</html>`;
+      downloadBlob(fullDoc, `ESSA_MEDICAL_PRINT_${todayISO()}.html`, 'text/html');
+      toast('Printable report saved!', 'success');
+    }
+
+    function toast(msg, type = 'success') {
+      const box = document.getElementById('toast-box');
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-teal-700' : 'bg-slate-900';
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl text-white text-xs sm:text-sm font-semibold shadow-lg transition-all duration-300 ${bg}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => el.remove(), 280);
+      }, 2800);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadStorage();
+      setFilter('ALL');
+      renderAll();
+    });
+  </script>
+</body>
+</html>
