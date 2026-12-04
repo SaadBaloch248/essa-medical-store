@@ -15,23 +15,23 @@
           "uses": "actions/checkout@v4"
         },
         {
-          "name": "Setup Node.js",
+          "name": "Setup Node.js 22",
           "uses": "actions/setup-node@v4",
           "with": {
-            "node-version": "20"
+            "node-version": "22"
           }
         },
         {
-          "name": "Setup Java 17",
+          "name": "Setup Java 21",
           "uses": "actions/setup-java@v4",
           "with": {
             "distribution": "temurin",
-            "java-version": "17"
+            "java-version": "21"
           }
         },
         {
           "name": "Prepare Web Directory",
-          "run": "mkdir -p www && if [ -f \"essa_medical_store.html\" ]; then cp essa_medical_store.html www/index.html; elif [ -f \"index.html\" ]; then cp index.html www/index.html; else echo \"HTML file not found\" && exit 1; fi"
+          "run": "mkdir -p www && HTML_FILE=$(find . -maxdepth 2 -name '*.html' ! -path './www/*' | head -n 1) && if [ -n \"$HTML_FILE\" ]; then echo \"Using $HTML_FILE\" && cp \"$HTML_FILE\" www/index.html; else echo \"No .html file found in repository!\" && exit 1; fi"
         },
         {
           "name": "Initialize Capacitor Android Project",
